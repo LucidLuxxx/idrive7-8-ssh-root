@@ -1,0 +1,158 @@
+BMW MGU ROOT SSH AND MGU STORE SETUP
+===================================
+
+Read this whole guide before starting. It covers the one-time MGU flash and
+root SSH setup, then points to idrive7-apps\Method-B.txt to install the MGU
+Store.
+
+IMPORTANT: FLASHING CAN WIPE CODING
+-----------------------------------
+
+Flashing rewrites the head unit. It clears the HU_MGU coding/CAFD definitions
+and deletes BMW Digital Key pairings; a failed flash can leave the head unit
+unusable. Do this only on a vehicle you own or are authorized to work on, and
+only if you can restore the original coding.
+
+Before flashing, use E-Sys (preferred) or ISTA to make and verify a complete
+HU_MGU coding backup, including the saved NCD/CAFD data. Store a copy outside
+the repository and confirm you can access it. The project warns that BimmerCode
+backup/restore may not preserve or restore all coding; do not rely on it for
+this procedure. If you do not have a usable backup or cannot restore it with
+E-Sys, stop and get qualified help before flashing.
+
+The repository's README.md is the source of truth for supported units,
+warnings, and recovery steps. Do not re-run flash just to check that it worked
+or to fix coding that was cleared.
+
+WHAT YOU NEED
+-------------
+
+1. A BMW with a supported MGU head unit. Check the compatibility and
+   requirements in README.md before connecting.
+2. A Windows 10/11 laptop with:
+   - Python 3.9 or newer and the Python launcher (`py`).
+   - The Windows OpenSSH Client (`ssh`). Check with `ssh -V`; install it from
+     Settings > Apps > Optional features if it is missing.
+   - Internet access to download this repository and its Python dependency.
+3. An ENET cable between the car's OBD port and the laptop's Ethernet port. Use
+   a suitable USB-to-Ethernet adapter if needed. The flash uses wired ENET;
+   Wi-Fi and a phone hotspot do not replace this connection.
+4. A reliable battery charger/power supply appropriate for vehicle coding.
+   Park the car, keep it awake, and maintain stable power throughout the flash
+   and any restart.
+5. The verified HU_MGU coding backup described above.
+
+FLASH AND ENABLE ROOT SSH
+-------------------------
+
+1. Back up the coding before connecting to the flashing tool. Keep the backup
+   separate from the repository and do not proceed unless you know how it will
+   be restored.
+2. Download or clone
+   https://github.com/cauliflowermossgrape/idrive7-8-ssh-root
+   to a folder on the laptop. Extract the download if you used the ZIP file.
+   Keep the repository's folders together; the tool needs files under data.
+3. Connect the ENET cable from the car's OBD port to the laptop. Do not leave
+   it connected to a phone. Turn the car on/keep it awake, and connect the
+   laptop to the internet separately if needed.
+4. Open PowerShell as Administrator in the repository's top-level folder
+   (the folder containing ssh_enable.py). Administrator access is needed on
+   Windows for the ENET link-local network connection.
+5. Check Python and OpenSSH:
+
+       py -3 --version
+       ssh -V
+
+   Python must report version 3.9 or newer. If either command is unavailable,
+   install the missing component before continuing.
+6. Install the repository's dependency:
+
+       py -3 -m pip install -r requirements.txt
+
+   Wait for the command to finish successfully.
+7. Run the read-only status check:
+
+       py -3 ssh_enable.py status
+
+   Confirm the tool detects the car/head unit and reports no blocking error.
+   Port 22 being closed before the first flash is expected. If the vehicle is
+   not detected or a preflight check fails, stop and resolve that issue using
+   README.md; do not try to force the flash.
+8. Confirm the VIN from the vehicle is correct. Replace the example VIN below
+   with the vehicle's complete 17-character VIN:
+
+       py -3 ssh_enable.py flash --vin WBS1234ABCDX12345 --persist
+
+   Run this once for the head unit. The command flashes the MGU, enrolls SSH,
+   verifies root access, and with --persist makes SSH survive normal restarts
+   with debug mode off. Keep PowerShell open, maintain stable power, and do not
+   unplug ENET or interrupt the process. Read the output and save any error
+   details. If the command fails or is interrupted, consult the recovery
+   guidance in README.md before attempting another flash.
+9. When it reports completion, run status again:
+
+       py -3 ssh_enable.py status
+
+   Confirm port 22 is open and the tool reports SSH enabled. The flash output
+   also prints where the SSH login key and connect information were saved.
+
+FIND AND PROTECT THE SSH PRIVATE KEY
+------------------------------------
+
+The key needed by Method B is saved by this tool during the successful
+flash/enrollment. It is not a key you download separately, and it is not one
+of the enrollment/certificate PEM files under data\assets.
+
+The command above follows the default setup: the saved login key is the
+project's shared baked SSH identity, not a key unique to your car. The
+same key is bundled in the repository, so the default saved copy is not a
+per-car secret. Anyone who obtains that shared key and can reach a head unit
+that still trusts it may be able to log in as root. The repository README
+describes an optional `--unique-key` replacement, which it marks as advanced
+and one-time because losing that replacement key can remove your access. Read
+that section before choosing it; do not enable it unless you can securely
+preserve the resulting key and understand the recovery limits.
+
+For a source checkout, the OpenSSH private key is:
+
+    data\enrollments\<YOUR_17_CHARACTER_VIN>\id_rsa
+
+Other formats for the same saved identity are in that folder, including
+id_rsa.pkcs8.pem. The folder also contains connect.txt. If you used the
+prebuilt MGU-SSH.exe instead of running ssh_enable.py, look beside that
+executable:
+
+    <folder-containing-MGU-SSH.exe>\data\enrollments\<YOUR_17_CHARACTER_VIN>\id_rsa
+
+Use the folder for the VIN you flashed. In Method B, select id_rsa when the
+installer asks for the root SSH private key. If it asks for the root SSH tool
+instead, select the MGU-SSH.exe or its containing tool folder as described in
+Method-B.txt; the installer can locate the saved enrollment key from the tool.
+If you cannot find the enrollment folder, check the path printed by the flash
+command and make sure you are looking beside the same source checkout or
+executable that you used to flash.
+
+Keep the enrollment folder secure: it can contain VIN/connect information and
+may contain the unique replacement key. The folder is intentionally
+git-ignored, so it will not be preserved by cloning the repository or
+uploading a commit. Do not substitute one of the unrelated PEM files from
+data\assets.
+
+RESTORE CODING, THEN INSTALL THE MGU STORE
+------------------------------------------
+
+Flashing clears the head unit's coding. Restore HU_MGU from the verified
+backup with E-Sys (restore the saved NCD; if required, restore/inject its CAFD
+first) or use the appropriate E-Sys vehicle-order coding procedure. Follow the
+BMW tool's documented process. The project specifically warns not to rely on
+BimmerCode to restore the full coding.
+
+Restart the head unit as required by the coding tool, then verify that the
+vehicle's original HU_MGU functions and app manager are present. The MGU Store
+installer may refuse to proceed if coding is missing or at its default values.
+If the coding cannot be restored, stop here rather than trying to install the
+Store on an incorrectly coded unit.
+
+Once coding is restored, open idrive7-apps\Method-B.txt and follow its
+instructions to install the MGU Store. Keep the laptop's enrollment key
+available for that step.
