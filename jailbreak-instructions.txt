@@ -2,8 +2,9 @@ BMW MGU ROOT SSH AND MGU STORE SETUP
 ===================================
 
 Read this whole guide before starting. It covers the one-time MGU flash and
-root SSH setup, then points to idrive7-apps\Method-B.txt to install the MGU
-Store.
+root SSH setup, then points to the MGU Store installation guide. The
+idrive7-apps repository is maintained separately and is available as a
+built-in source in the Store.
 
 IMPORTANT: FLASHING CAN WIPE CODING
 -----------------------------------
@@ -124,10 +125,12 @@ executable:
 
     <folder-containing-MGU-SSH.exe>\data\enrollments\<YOUR_17_CHARACTER_VIN>\id_rsa
 
-Use the folder for the VIN you flashed. In Method B, select id_rsa when the
-installer asks for the root SSH private key. If it asks for the root SSH tool
-instead, select the MGU-SSH.exe or its containing tool folder as described in
-Method-B.txt; the installer can locate the saved enrollment key from the tool.
+Use the folder for the VIN you flashed. During MGU Store installation, the
+installer asks for the SSH root tool you used to enable SSH, or for the key
+itself. On Windows, select MGU-SSH.exe if you used the prebuilt tool; on
+macOS or Linux, give the tool's containing folder. You can also provide the
+key directly with the installer's --identity option. See the MGU Store README
+for the platform-specific installation steps.
 If you cannot find the enrollment folder, check the path printed by the flash
 command and make sure you are looking beside the same source checkout or
 executable that you used to flash.
@@ -153,6 +156,12 @@ installer may refuse to proceed if coding is missing or at its default values.
 If the coding cannot be restored, stop here rather than trying to install the
 Store on an incorrectly coded unit.
 
-Once coding is restored, open idrive7-apps\Method-B.txt and follow its
-instructions to install the MGU Store. Keep the laptop's enrollment key
-available for that step.
+Once coding is restored, follow the MGU Store README's installation
+instructions to install the Store:
+
+    https://github.com/robertnisipeanu/mgu-store#install
+
+The Store includes the separate repository
+https://github.com/cauliflowermossgrape/idrive7-apps as a built-in source, so
+its apps are available from the Store without cloning that repository.
+Keep the laptop's enrollment key available for installation.
